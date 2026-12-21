@@ -31,7 +31,7 @@ jobs:
             liblua5.5-dev libre2-dev libmuparser-dev liblcms2-dev \
             libcanberra-dev libeis-dev \
             libaquamarine-dev libhyprutils-dev libhyprlang-dev \
-            libhyprcursor-dev libhyprgraphics-dev hyprwayland-scanner \
+            libhyprcursor-dev libhyprgraphics-dev libhyprwire-dev hyprwayland-scanner \
             hyprland-protocols scdoc
           cmake --version | head -1
 
