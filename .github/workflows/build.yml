@@ -24,42 +24,62 @@ jobs:
           fetch-depth: 0
           path: Hyprland
 
-      - name: Install build deps
+      - name: Install deps
         run: |
           sudo apt-get update
+          sudo apt-get install -y software-properties-common
+          sudo add-apt-repository -y ppa:hyprland
+          sudo apt-get update
           sudo apt-get install -y \
-            build-essential cmake ninja-build pkg-config git \
-            libwayland-dev libxkbcommon-dev libegl1-mesa-dev \
-            libgles2-mesa-dev libdrm-dev libgbm-dev libinput-dev \
-            libudev-dev libpixman-1-dev libxcb1-dev libxcb-composite0-dev \
-            libxcb-ewmh-dev libxcb-icccm4-dev libxcb-image0-dev \
-            libxcb-render-util0-dev libxcb-res0-dev libxcb-xfixes0-dev \
-            libxcb-xinerama0-dev libxcb-xinput-dev libxcb-xkb-dev \
-            libxcb-keysyms1-dev libxcb-shape0-dev libxcb-xrm-dev \
-            libjsoncpp-dev libenchant-2-dev libglib2.0-dev \
-            libpango1.0-dev libcairo2-dev libseat-dev \
-            libdbus-1-dev libsystemd-dev \
-            libgirepository1.0-dev
-          sudo apt-get install -y scdoc
+            build-essential cmake ninja-build pkg-config git python3-pip \
+            gcc-14 g++-14 \
+            glslang-dev libglslang-dev glslang-tools \
+            wayland-protocols libwayland-dev libxkbcommon-dev \
+            libegl1-mesa-dev libgles2-mesa-dev libdrm-dev libgbm-dev \
+            libinput-dev libudev-dev libpixman-1-dev libxcursor-dev \
+            libcairo2-dev libpango1.0-dev libglib2.0-dev libseat-dev \
+            libdbus-1-dev libsystemd-dev libjsoncpp-dev \
+            libxcb1-dev libxcb-composite0-dev libxcb-ewmh-dev \
+            libxcb-icccm4-dev libxcb-image0-dev libxcb-render-util0-dev \
+            libxcb-res0-dev libxcb-xfixes0-dev libxcb-xinerama0-dev \
+            libxcb-xinput-dev libxcb-xkb-dev libxcb-keysyms1-dev \
+            libxcb-shape0-dev libxcb-xrm-dev libxcb-errors-dev \
+            liblua5.5-dev libre2-dev libmuparser-dev liblcms2-dev \
+            libcanberra-dev libeis-dev \
+            libaquamarine-dev libhyprutils-dev libhyprlang-dev \
+            libhyprcursor-dev libhyprgraphics-dev hyprwayland-scanner \
+            scdoc
+          sudo pip3 install --break-system-packages 'cmake>=3.30'
+
       - name: Configure
         run: |
           cd Hyprland
-          cmake -B build \
+          CC=gcc-14 CXX=g++-14 cmake -B build \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -G Ninja
+
       - name: Build
         run: cmake --build Hyprland/build --parallel $(nproc)
+
       - name: Package .deb
         run: |
-          sudo apt-get install -y checkinstall
           cd Hyprland
-          sudo checkinstall -y --pkgname=hyprland-custom --pkgversion="${VERSION#v}" \
-            --pkgrelease=1 --pkglicense=BSD-3-Clause \
-            --maintainer="auto-build@local" --backup=no --default \
-            cmake --install build || true
-          ls -l ./*.deb
-          mv ./*.deb hyprland-custom.deb
+          DESTDIR=pkg cmake --install build
+          mkdir -p pkg/DEBIAN
+          cat > pkg/DEBIAN/control <<CTRL
+Package: hyprland-custom
+Version: ${VERSION#v}
+Section: x11
+Priority: optional
+Architecture: amd64
+Depends: libaquamarine0.15, libhyprutils0.14, libhyprlang0.6, libhyprcursor0.1, libhyprgraphics0.5, libwayland-server0, libxkbcommon0, libinput10, lua5.5, libglslang11
+Maintainer: auto-build@local
+Description: Hyprland ${VERSION} built from source
+CTRL
+          dpkg-deb --build pkg hyprland-custom.deb
+          ls -l hyprland-custom.deb
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
