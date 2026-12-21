@@ -1,10 +1,73 @@
-name: Test
+name: Build Hyprland
 
 on:
   workflow_dispatch:
 
 jobs:
-  test:
+  build:
     runs-on: ubuntu-24.04
     steps:
-      - run: echo hello
+      - name: Checkout Hyprland source
+        uses: actions/checkout@v4
+        with:
+          repository: hyprwm/Hyprland
+          ref: v0.57.2
+          submodules: recursive
+          fetch-depth: 0
+          path: Hyprland
+
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y software-properties-common
+          sudo add-apt-repository -y ppa:hyprland
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build pkg-config git python3-pip \
+            gcc-14 g++-14 \
+            glslang-dev libglslang-dev glslang-tools \
+            wayland-protocols libwayland-dev libxkbcommon-dev \
+            libegl1-mesa-dev libgles2-mesa-dev libdrm-dev libgbm-dev \
+            libinput-dev libudev-dev libpixman-1-dev libxcursor-dev \
+            libcairo2-dev libpango1.0-dev libglib2.0-dev libseat-dev \
+            libdbus-1-dev libsystemd-dev libjsoncpp-dev \
+            libxcb1-dev libxcb-composite0-dev libxcb-ewmh-dev \
+            libxcb-icccm4-dev libxcb-image0-dev libxcb-render-util0-dev \
+            libxcb-res0-dev libxcb-xfixes0-dev libxcb-xinerama0-dev \
+            libxcb-xinput-dev libxcb-xkb-dev libxcb-keysyms1-dev \
+            libxcb-shape0-dev libxcb-xrm-dev libxcb-errors-dev \
+            liblua5.5-dev libre2-dev libmuparser-dev liblcms2-dev \
+            libcanberra-dev libeis-dev \
+            libaquamarine-dev libhyprutils-dev libhyprlang-dev \
+            libhyprcursor-dev libhyprgraphics-dev hyprwayland-scanner \
+            scdoc
+          sudo pip3 install --break-system-packages 'cmake>=3.30'
+
+      - name: Configure
+        run: |
+          cd Hyprland
+          CC=gcc-14 CXX=g++-14 cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr \
+            -G Ninja
+
+      - name: Build
+        run: cmake --build Hyprland/build --parallel $(nproc)
+
+      - name: Package .deb
+        run: |
+          export VERSION="v0.57.2"
+          cd Hyprland
+          DESTDIR=pkg cmake --install build
+          mkdir -p pkg/DEBIAN
+          printf 'Package: hyprland-custom\nVersion: %s\nSection: x11\nPriority: optional\nArchitecture: amd64\nDepends: libaquamarine0.15, libhyprutils0.14, libhyprlang0.6, libhyprcursor0.1, libhyprgraphics0.5, libwayland-server0, libxkbcommon0, libinput10, lua5.5, libglslang11\nMaintainer: auto-build@local\nDescription: Hyprland %s built from source\n' "${VERSION#v}" "$VERSION" > pkg/DEBIAN/control
+          dpkg-deb --build pkg hyprland-custom.deb
+          ls -l hyprland-custom.deb
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyprland-v0.57.2
+          path: Hyprland/hyprland-custom.deb
+          if-no-files-found: error
+          retention-days: 30
