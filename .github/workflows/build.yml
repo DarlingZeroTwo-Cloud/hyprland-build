@@ -47,8 +47,9 @@ jobs:
 
       - name: Patch GCC15 compatibility
         run: |
+          cp patch_truthy.py Hyprland/patch_truthy.py
           cd Hyprland
-          python3 -c 'import re,pathlib; [(p.write_text(re.sub(r"std::ranges::starts_with\(([^,]+),\s*([^)]+)\)", r"\1.starts_with(\2)", re.sub(r"std::ranges::ends_with\(([^,]+),\s*([^)]+)\)", r"\1.ends_with(\2)", p.read_text()))), print("patched",p)) for p in pathlib.Path("src").rglob("*") if p.suffix in (".cpp",".hpp",".h") and ("std::ranges::starts_with" in p.read_text() or "std::ranges::ends_with" in p.read_text())]'
+          python3 patch_truthy.py
       - name: Configure
         run: |
           cd Hyprland
