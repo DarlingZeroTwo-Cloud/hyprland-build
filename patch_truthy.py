@@ -1,5 +1,6 @@
 import pathlib
 
+# Patch 1: truthy() ranges::starts_with
 p = pathlib.Path("src/helpers/MiscFunctions.cpp")
 s = p.read_text()
 
@@ -59,4 +60,14 @@ else:
         p.write_text(s.replace(needle, repl))
         print("PATCHED truthy() fallback")
     else:
-        print("WARN: pattern not found, no patch applied")
+        print("WARN: truthy pattern not found, no patch applied")
+
+# Patch 2: std::string::subview (C++26) -> std::string_view(str).substr()
+import re
+for fp in pathlib.Path("src").rglob("*.cpp"):
+    txt = fp.read_text()
+    if ".subview(" in txt:
+        # request.subview(i, 2) -> std::string_view(request).substr(i, 2)
+        txt2 = re.sub(r'([A-Za-z_]\w*)\.subview\(', r'std::string_view(\1).substr(', txt)
+        fp.write_text(txt2)
+        print("PATCHED subview in", fp)
