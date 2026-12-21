@@ -1,0 +1,69 @@
+name: Build Hyprland
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Hyprland tag to build (e.g. v0.57.2)'
+        required: true
+        default: 'v0.57.2'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Hyprland source
+        uses: actions/checkout@v4
+        with:
+          repository: hyprwm/Hyprland
+          ref: ${{ inputs.version }}
+          submodules: recursive
+          fetch-depth: 0
+          path: Hyprland
+
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build pkg-config git \
+            libwayland-dev libxkbcommon-dev libegl1-mesa-dev \
+            libgles2-mesa-dev libdrm-dev libgbm-dev libinput-dev \
+            libudev-dev libpixman-1-dev libxcb1-dev libxcb-composite0-dev \
+            libxcb-ewmh-dev libxcb-icccm4-dev libxcb-image0-dev \
+            libxcb-render-util0-dev libxcb-res0-dev libxcb-xfixes0-dev \
+            libxcb-xinerama0-dev libxcb-xinput-dev libxcb-xkb-dev \
+            libxcb-keysyms1-dev libxcb-shape0-dev libxcb-xrm-dev \
+            libjsoncpp-dev libenchant-2-dev libglib2.0-dev \
+            libpango1.0-dev libcairo2-dev libseat-dev \
+            libdbus-1-dev libsystemd-dev libudis86-dev \
+            libgirepository1.0-dev libhookers-dev
+          sudo apt-get install -y scdoc
+      - name: Configure
+        run: |
+          cd Hyprland
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr \
+            -G Ninja
+      - name: Build
+        run: cmake --build Hyprland/build --parallel $(nproc)
+      - name: Package .deb
+        run: |
+          sudo apt-get install -y checkinstall
+          cd Hyprland
+          sudo checkinstall -y --pkgname=hyprland-custom --pkgversion="${VERSION#v}" \
+            --pkgrelease=1 --pkglicense=BSD-3-Clause \
+            --maintainer="auto-build@local" --backup=no --default \
+            cmake --install build || true
+          ls -l ./*.deb
+          mv ./*.deb hyprland-custom.deb
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyprland-${{ inputs.version }}
+          path: Hyprland/hyprland-custom.deb
+          if-no-files-found: error
+          retention-days: 30
