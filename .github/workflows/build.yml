@@ -1,6 +1,6 @@
 name: Build Hyprland
 
-"on":
+on:
   push:
     branches: [main]
   workflow_dispatch:
