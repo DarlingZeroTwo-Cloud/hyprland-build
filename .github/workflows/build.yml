@@ -1,6 +1,6 @@
 name: Build Hyprland
 
-on:
+"on":
   workflow_dispatch:
     inputs:
       version:
