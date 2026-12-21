@@ -35,6 +35,11 @@ jobs:
             hyprland-protocols scdoc
           cmake --version | head -1
 
+      - name: Checkout build scripts
+        uses: actions/checkout@v4
+        with:
+          path: .buildrepo
+
       - name: Checkout Hyprland source
         uses: actions/checkout@v4
         with:
@@ -47,7 +52,7 @@ jobs:
 
       - name: Patch GCC15 compatibility
         run: |
-          cp patch_truthy.py Hyprland/patch_truthy.py
+          cp .buildrepo/patch_truthy.py Hyprland/patch_truthy.py
           cd Hyprland
           python3 patch_truthy.py
       - name: Configure
