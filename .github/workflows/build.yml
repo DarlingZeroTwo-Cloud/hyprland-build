@@ -64,6 +64,7 @@ jobs:
 
       - name: Package .deb
         run: |
+          export VERSION="${{ inputs.version }}"
           cd Hyprland
           DESTDIR=pkg cmake --install build
           mkdir -p pkg/DEBIAN
