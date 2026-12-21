@@ -1,12 +1,12 @@
 name: Build Hyprland
 
 "on":
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Hyprland tag to build (e.g. v0.57.2)'
-        required: true
-        default: 'v0.57.2'
+
+env:
+  VERSION: v0.57.2
 
 permissions:
   contents: write
@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: hyprwm/Hyprland
-          ref: ${{ inputs.version }}
+          ref: ${{ env.VERSION }}
           submodules: recursive
           fetch-depth: 0
           path: Hyprland
@@ -64,7 +64,7 @@ jobs:
 
       - name: Package .deb
         run: |
-          export VERSION="${{ inputs.version }}"
+          export VERSION="${{ env.VERSION }}"
           cd Hyprland
           DESTDIR=pkg cmake --install build
           mkdir -p pkg/DEBIAN
@@ -84,7 +84,7 @@ CTRL
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: hyprland-${{ inputs.version }}
+          name: hyprland-${{ env.VERSION }}
           path: Hyprland/hyprland-custom.deb
           if-no-files-found: error
           retention-days: 30
