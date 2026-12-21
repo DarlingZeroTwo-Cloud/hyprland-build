@@ -38,8 +38,8 @@ jobs:
             libxcb-keysyms1-dev libxcb-shape0-dev libxcb-xrm-dev \
             libjsoncpp-dev libenchant-2-dev libglib2.0-dev \
             libpango1.0-dev libcairo2-dev libseat-dev \
-            libdbus-1-dev libsystemd-dev libudis86-dev \
-            libgirepository1.0-dev libhookers-dev
+            libdbus-1-dev libsystemd-dev \
+            libgirepository1.0-dev
           sudo apt-get install -y scdoc
       - name: Configure
         run: |
